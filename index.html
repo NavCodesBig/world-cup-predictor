@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b1d13">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>WC Predictor '26</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;0,900;1,600&family=Oswald:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ══════════ config-missing notice ══════════ -->
+<section id="setup" class="gate hidden">
+  <div class="panel">
+    <div class="kick">One More Step</div>
+    <h1>Connect <span>Supabase</span></h1>
+    <p>
+      This app needs a (free) Supabase project to store brackets and groups.<br><br>
+      1. Create a project at <code>supabase.com</code><br>
+      2. Run <code>supabase-schema.sql</code> in the SQL&nbsp;Editor<br>
+      3. Paste your Project URL and anon key into <code>config.js</code><br><br>
+      Full instructions are in <code>README.md</code>.
+    </p>
+  </div>
+</section>
+
+<!-- ══════════ sign in / sign up ══════════ -->
+<section id="auth" class="gate hidden">
+  <div class="panel">
+    <div class="kick">United 26 · 48 Nations · One Trophy</div>
+    <h1>WC Predictor <span>’26</span></h1>
+    <p id="auth-blurb">Sign in to build brackets and battle your friends.</p>
+    <input class="field hidden" id="auth-username" placeholder="Display name" maxlength="24" autocomplete="nickname">
+    <input class="field" id="auth-email" type="email" placeholder="Email" autocomplete="email">
+    <input class="field" id="auth-pass" type="password" placeholder="Password" autocomplete="current-password">
+    <button class="btn gold" id="auth-go">Sign In</button>
+    <div class="swap" id="auth-swap">New here? <a>Create an account</a></div>
+    <div class="err" id="auth-err"></div>
+  </div>
+</section>
+
+<!-- ══════════ the app ══════════ -->
+<div id="app" class="hidden">
+  <div class="appbar">
+    <div class="logo">WC Predictor <span>’26</span></div>
+    <div class="actions">
+      <button class="btn gold small" id="watch">▶ Watch</button>
+      <button class="btn small" id="signout">Sign Out</button>
+    </div>
+  </div>
+
+  <main>
+    <section class="view" id="view-home"></section>
+    <section class="view" id="view-desk"></section>
+    <section class="view" id="view-leagues"></section>
+    <section class="view" id="view-live"></section>
+    <section class="view" id="view-picks"></section>
+  </main>
+
+  <nav class="bottomnav">
+    <button data-nav="home"   class="active"><span class="ic">⌂</span>Home</button>
+    <button data-nav="desk"><span class="ic">▦</span>Brackets</button>
+    <button data-nav="leagues"><span class="ic">⚑</span>Groups</button>
+    <button data-nav="live"><span class="ic">◉</span>Live</button>
+    <button data-nav="picks"><span class="ic">✓</span>My Picks</button>
+  </nav>
+</div>
+
+<!-- ══════════ bracket editor (full screen) ══════════ -->
+<div id="editor">
+  <div class="edbar">
+    <button class="back" id="ed-back">‹ Done</button>
+    <div class="nm" id="ed-name"></div>
+    <div class="savestate" id="ed-save"></div>
+  </div>
+  <div class="edtabs">
+    <button class="fchip active" data-edtab="groups">Group Stage</button>
+    <button class="fchip" data-edtab="bracket">Knockout</button>
+  </div>
+  <div class="edtools">
+    <button class="btn small" id="ed-autofill">Auto-Fill</button>
+    <button class="btn small" id="ed-clear">Clear All</button>
+  </div>
+  <div class="edcontent">
+    <div id="ed-groups">
+      <div class="dots" id="dots"></div>
+      <div class="groups" id="groups"></div>
+      <div class="thirdspanel"><div class="thirds-inner" id="thirds-panel"></div></div>
+    </div>
+    <div id="ed-bracket" class="hidden">
+      <div class="champ" id="champ"></div>
+      <div class="bracket-wrap"><div class="bracket" id="bracket"><svg id="wires"></svg></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ watch-in-Brave modal ══════════ -->
+<div class="overlay" id="watch-overlay">
+  <div class="modal">
+    <button class="close-x" data-close="watch-overlay">×</button>
+    <h3>Watch the Livestreams</h3>
+    <div class="brave-badge">🦁 Brave Browser Only</div>
+    <p class="warn">
+      <b>Please don’t open this link in your regular web browser.</b><br>
+      Copy the link below, then open the <b>Brave</b> browser and paste it
+      there to watch the livestreams.
+    </p>
+    <ol>
+      <li>Tap <b>Copy Link</b> below</li>
+      <li>Open the <b>Brave</b> browser</li>
+      <li>Paste the link in the address bar &amp; enjoy the match</li>
+    </ol>
+    <div class="linkbox" id="linkbox"></div>
+    <button class="btn copy" id="copy-link">Copy Link</button>
+    <button class="btn" data-close="watch-overlay">Close</button>
+  </div>
+</div>
+
+<!-- ══════════ scoring rules modal ══════════ -->
+<div class="overlay" id="score-overlay">
+  <div class="modal">
+    <button class="close-x" data-close="score-overlay">×</button>
+    <h3>How Scoring Works</h3>
+    <table class="scoretable">
+      <tr><th>Pick</th><th style="text-align:right">Points</th></tr>
+      <tr class="sect"><td colspan="2">Group Stage</td></tr>
+      <tr><td>Correct group winner</td><td>+20</td></tr>
+      <tr><td>Correct runner-up</td><td>+10</td></tr>
+      <tr><td>Correct third place</td><td>+10</td></tr>
+      <tr><td>Perfect group order bonus</td><td>+20</td></tr>
+      <tr class="sect"><td colspan="2">Best Third Place</td></tr>
+      <tr><td>Each correct selection</td><td>+10</td></tr>
+      <tr class="sect"><td colspan="2">Knockout Stage</td></tr>
+      <tr><td>Round of 32 winner</td><td>+30</td></tr>
+      <tr><td>Round of 16 winner</td><td>+50</td></tr>
+      <tr><td>Quarter-final winner</td><td>+80</td></tr>
+      <tr><td>Semi-final winner</td><td>+120</td></tr>
+      <tr><td>Final winner / champion</td><td>+400</td></tr>
+      <tr class="max"><td>Maximum possible</td><td>2,640</td></tr>
+    </table>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

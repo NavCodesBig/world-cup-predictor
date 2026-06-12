@@ -1,0 +1,12 @@
+{
+  "name": "WC Predictor '26",
+  "short_name": "WC '26",
+  "description": "World Cup 2026 bracket predictor — battle your friends.",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0b1d13",
+  "theme_color": "#0b1d13",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

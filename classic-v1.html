@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WC Predictor '26 — Pick Your Champion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;0,900;1,600&family=Oswald:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --forest:#0b1d13;
+    --forest-2:#122b1d;
+    --forest-3:#1a3a28;
+    --paper:#f1e8d2;
+    --paper-dark:#e4d8ba;
+    --ink:#272115;
+    --ink-soft:#5b5240;
+    --gold:#c9a227;
+    --gold-bright:#e8c54a;
+    --stamp-red:#a83232;
+    --line-dim:rgba(201,162,39,.22);
+    --serif:'Playfair Display',Georgia,serif;
+    --sans:'Oswald','Segoe UI',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:var(--sans);
+    color:var(--paper);
+    background:
+      radial-gradient(1200px 600px at 50% -10%, #1e4630 0%, transparent 60%),
+      radial-gradient(900px 500px at 90% 110%, #16331f 0%, transparent 55%),
+      var(--forest);
+    min-height:100vh;
+    padding-bottom:92px; /* room for persistent footer */
+  }
+  /* subtle grain over the whole page */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.05;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  main,header{position:relative;z-index:1}
+
+  /* ---------- Header ---------- */
+  header{
+    text-align:center;
+    padding:34px 16px 18px;
+    border-bottom:1px solid var(--line-dim);
+  }
+  .kicker{
+    font-size:12px;letter-spacing:.45em;text-transform:uppercase;
+    color:var(--gold);margin-bottom:8px;
+  }
+  h1{
+    font-family:var(--serif);font-weight:900;font-size:clamp(34px,6vw,58px);
+    color:var(--paper);line-height:1.05;
+  }
+  h1 .yr{color:var(--gold-bright);font-style:italic}
+  .sub{
+    margin-top:10px;font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:#9eb2a0;
+  }
+  .sub b{color:var(--paper);font-weight:500}
+
+  /* ---------- Stage tabs ---------- */
+  nav.tabs{
+    display:flex;justify-content:center;gap:10px;padding:18px 12px 6px;flex-wrap:wrap;
+  }
+  .tab{
+    font-family:var(--sans);font-size:14px;letter-spacing:.14em;text-transform:uppercase;
+    background:transparent;color:#9eb2a0;border:1px solid var(--line-dim);
+    padding:10px 26px;cursor:pointer;border-radius:3px;transition:all .2s;
+  }
+  .tab.active{
+    background:var(--paper);color:var(--ink);border-color:var(--paper);
+    box-shadow:0 4px 18px rgba(0,0,0,.45);
+  }
+  .tab:not(.active):hover{color:var(--paper);border-color:var(--gold)}
+
+  /* ---------- 12-dot progress strip ---------- */
+  .dots{
+    display:flex;justify-content:center;gap:9px;padding:16px 0 4px;flex-wrap:wrap;
+  }
+  .dot{
+    width:26px;height:26px;border-radius:50%;
+    border:1px solid var(--line-dim);background:transparent;color:#7e9483;
+    font-size:11px;font-family:var(--sans);cursor:pointer;transition:all .2s;
+  }
+  .dot.done{background:var(--gold);border-color:var(--gold);color:var(--ink);font-weight:600}
+  .dot:hover{border-color:var(--gold-bright);color:var(--paper)}
+  .dot.done:hover{color:var(--ink)}
+
+  /* ---------- Groups grid ---------- */
+  .groups{
+    display:grid;gap:18px;padding:18px clamp(12px,4vw,48px) 30px;
+    grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+    max-width:1500px;margin:0 auto;
+  }
+  .gcard{
+    background:var(--paper);color:var(--ink);border-radius:6px;overflow:hidden;
+    box-shadow:0 6px 22px rgba(0,0,0,.45), inset 0 0 0 1px rgba(39,33,21,.12);
+    position:relative;
+  }
+  .gcard::after{ /* paper grain */
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:.06;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .ghead{
+    display:flex;align-items:baseline;justify-content:space-between;
+    padding:12px 16px 8px;border-bottom:2px solid var(--ink);
+  }
+  .ghead h2{font-family:var(--serif);font-weight:900;font-size:22px;letter-spacing:.02em}
+  .ghead .hint{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft)}
+  .trow{
+    display:flex;align-items:center;gap:12px;padding:10px 14px;cursor:pointer;
+    border-bottom:1px dashed rgba(39,33,21,.18);user-select:none;position:relative;z-index:1;
+    transition:background .15s;
+  }
+  .trow:last-child{border-bottom:none}
+  .trow:hover{background:rgba(201,162,39,.14)}
+  .pos{
+    width:38px;min-width:38px;height:24px;display:flex;align-items:center;justify-content:center;
+    font-size:11px;letter-spacing:.06em;font-weight:600;border-radius:2px;
+    color:var(--ink-soft);border:1px dashed rgba(39,33,21,.3);
+  }
+  .pos.p1{background:var(--gold);border:1px solid var(--gold);color:var(--ink)}
+  .pos.p2{background:var(--ink);border:1px solid var(--ink);color:var(--paper)}
+  .pos.p3{background:transparent;border:1px solid var(--stamp-red);color:var(--stamp-red)}
+  .pos.out{
+    border:1px solid rgba(39,33,21,.35);color:rgba(39,33,21,.45);
+    transform:rotate(-6deg);font-family:var(--serif);font-style:italic;
+  }
+  .trow.eliminated .tname,.trow.eliminated .stampflag{opacity:.45}
+  .stampflag{
+    width:34px;min-width:34px;height:25px;background:#fff;padding:2px;
+    border:1px solid rgba(39,33,21,.4);outline:1px dashed rgba(39,33,21,.35);outline-offset:2px;
+    display:block;
+  }
+  .stampflag img{width:100%;height:100%;object-fit:cover;display:block}
+  .tname{font-size:15px;font-weight:500;letter-spacing:.04em}
+
+  /* ---------- Best thirds panel ---------- */
+  .thirds{
+    max-width:1100px;margin:0 auto 34px;padding:0 clamp(12px,4vw,48px);
+  }
+  .thirds-inner{
+    border:1px solid var(--line-dim);border-radius:6px;padding:22px;
+    background:var(--forest-2);
+  }
+  .thirds h3{
+    font-family:var(--serif);font-weight:700;font-size:22px;text-align:center;color:var(--paper);
+  }
+  .thirds p{
+    text-align:center;font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+    color:#9eb2a0;margin:8px 0 18px;
+  }
+  .thirds p b{color:var(--gold-bright)}
+  .third-grid{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+  .third-chip{
+    display:flex;align-items:center;gap:10px;padding:8px 14px;cursor:pointer;
+    background:transparent;border:1px solid var(--line-dim);border-radius:3px;
+    color:var(--paper);font-family:var(--sans);font-size:14px;letter-spacing:.05em;
+    transition:all .15s;
+  }
+  .third-chip:hover{border-color:var(--gold)}
+  .third-chip.picked{background:var(--gold);color:var(--ink);border-color:var(--gold);font-weight:600}
+  .third-chip .gl{font-size:10px;opacity:.7;letter-spacing:.1em}
+  .third-chip .stampflag{width:28px;min-width:28px;height:20px;outline-offset:1px}
+  .thirds .locked-msg{color:#7e9483;font-style:italic;text-align:center;font-family:var(--serif);font-size:15px;letter-spacing:.03em;text-transform:none}
+
+  /* ---------- Bracket ---------- */
+  .bracket-wrap{
+    overflow-x:auto;padding:10px clamp(8px,2vw,30px) 40px;
+  }
+  .bracket{
+    position:relative;display:flex;gap:54px;min-width:max-content;margin:0 auto;padding:10px 6px;
+  }
+  #wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .round{
+    display:flex;flex-direction:column;justify-content:space-around;gap:12px;
+    position:relative;z-index:1;
+  }
+  .round-title{
+    text-align:center;font-size:11px;letter-spacing:.3em;text-transform:uppercase;
+    color:var(--gold);margin-bottom:6px;
+  }
+  .match{
+    width:218px;background:var(--paper);color:var(--ink);border-radius:4px;overflow:hidden;
+    box-shadow:0 4px 14px rgba(0,0,0,.5), inset 0 0 0 1px rgba(39,33,21,.15);
+  }
+  .match .mnum{
+    font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-soft);
+    padding:4px 10px 2px;border-bottom:1px solid rgba(39,33,21,.12);
+  }
+  .slot{
+    display:flex;align-items:center;gap:9px;padding:8px 10px;cursor:pointer;user-select:none;
+    transition:background .15s;
+  }
+  .slot+.slot{border-top:1px dashed rgba(39,33,21,.2)}
+  .slot:hover{background:rgba(201,162,39,.16)}
+  .slot.tbd{cursor:default;color:var(--ink-soft);font-style:italic;font-size:12px;font-family:var(--serif)}
+  .slot.tbd:hover{background:transparent}
+  .slot .stampflag{width:30px;min-width:30px;height:22px;outline-offset:1px}
+  .slot .nm{font-size:13.5px;font-weight:500;letter-spacing:.03em;flex:1}
+  .slot.winner{background:rgba(201,162,39,.3)}
+  .slot.winner .nm{font-weight:600}
+  .slot.winner::after{content:"✓";color:#7a6310;font-weight:700}
+  .slot.loser .nm,.slot.loser .stampflag{opacity:.4}
+  .final-col .match{width:240px;box-shadow:0 0 0 2px var(--gold),0 8px 30px rgba(0,0,0,.6)}
+  .third-match{margin-top:34px}
+  .third-match .round-title{color:#9eb2a0}
+
+  /* ---------- Champion banner ---------- */
+  .champ{
+    display:none;text-align:center;padding:26px 16px 8px;
+  }
+  .champ.show{display:block;animation:rise .7s ease both}
+  @keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+  .champ .star{
+    display:inline-block;font-size:44px;color:var(--gold-bright);
+    animation:stitch 1.2s cubic-bezier(.2,1.4,.4,1) .2s both;
+    text-shadow:0 0 22px rgba(232,197,74,.55);
+  }
+  @keyframes stitch{
+    0%{transform:scale(0) rotate(-160deg);opacity:0}
+    60%{transform:scale(1.35) rotate(12deg);opacity:1}
+    100%{transform:scale(1) rotate(0)}
+  }
+  .champ h2{
+    font-family:var(--serif);font-weight:900;font-size:clamp(26px,4.5vw,42px);color:var(--paper);
+    margin-top:4px;
+  }
+  .champ .lab{font-size:11px;letter-spacing:.45em;text-transform:uppercase;color:var(--gold);margin-top:6px}
+  .champ .bigflag{
+    width:64px;height:46px;display:inline-block;background:#fff;padding:3px;margin-top:14px;
+    border:1px solid var(--gold);outline:1px dashed var(--gold);outline-offset:3px;
+  }
+  .champ .bigflag img{width:100%;height:100%;object-fit:cover;display:block}
+
+  /* ---------- Persistent footer ---------- */
+  footer{
+    position:fixed;left:0;right:0;bottom:0;z-index:50;
+    background:rgba(9,20,13,.92);backdrop-filter:blur(8px);
+    border-top:1px solid var(--line-dim);
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:12px clamp(12px,3vw,32px);
+  }
+  .progress{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#9eb2a0}
+  .progress b{color:var(--gold-bright);font-weight:600}
+  .fbtns{display:flex;gap:10px;align-items:center}
+  .btn{
+    font-family:var(--sans);font-size:13px;letter-spacing:.12em;text-transform:uppercase;
+    padding:10px 18px;border-radius:3px;cursor:pointer;border:1px solid var(--line-dim);
+    background:transparent;color:#9eb2a0;transition:all .2s;
+  }
+  .btn:hover{color:var(--paper);border-color:var(--gold)}
+  .btn.watch{
+    background:var(--gold);border-color:var(--gold);color:var(--ink);font-weight:600;
+    padding:11px 24px;box-shadow:0 0 18px rgba(201,162,39,.35);
+  }
+  .btn.watch:hover{background:var(--gold-bright);border-color:var(--gold-bright);color:var(--ink)}
+
+  /* ---------- Watch modal ---------- */
+  .overlay{
+    display:none;position:fixed;inset:0;z-index:100;background:rgba(5,12,8,.78);
+    align-items:center;justify-content:center;padding:18px;
+  }
+  .overlay.show{display:flex}
+  .modal{
+    background:var(--paper);color:var(--ink);max-width:480px;width:100%;border-radius:6px;
+    padding:30px 28px 26px;position:relative;text-align:center;
+    box-shadow:0 0 0 2px var(--gold),0 24px 60px rgba(0,0,0,.7);
+    animation:rise .35s ease both;
+  }
+  .modal h3{font-family:var(--serif);font-weight:900;font-size:26px}
+  .modal .warn{
+    margin:14px 0 4px;font-size:15px;line-height:1.55;font-family:var(--serif);
+  }
+  .modal .warn b{color:var(--stamp-red)}
+  .modal ol{
+    text-align:left;margin:16px auto 6px;max-width:340px;font-size:14px;line-height:1.9;
+    letter-spacing:.03em;
+  }
+  .linkbox{
+    margin:16px 0 14px;padding:11px 12px;background:var(--paper-dark);
+    border:1px dashed rgba(39,33,21,.4);border-radius:3px;font-size:12.5px;
+    word-break:break-all;color:var(--ink-soft);font-family:Consolas,monospace;
+  }
+  .modal .btn{border-color:rgba(39,33,21,.3);color:var(--ink-soft)}
+  .modal .btn:hover{color:var(--ink);border-color:var(--ink)}
+  .modal .btn.copy{
+    background:var(--forest-2);border-color:var(--forest-2);color:var(--paper);font-weight:600;
+  }
+  .modal .btn.copy:hover{background:var(--forest-3);color:#fff}
+  .modal .close-x{
+    position:absolute;top:10px;right:14px;background:none;border:none;cursor:pointer;
+    font-size:22px;color:var(--ink-soft);line-height:1;
+  }
+  .brave-badge{
+    display:inline-flex;align-items:center;gap:8px;margin-top:6px;
+    font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--stamp-red);
+    border:1px solid var(--stamp-red);padding:6px 14px;transform:rotate(-2deg);
+    font-weight:600;
+  }
+  .view{display:none}
+  .view.active{display:block}
+  @media (max-width:640px){
+    .progress{display:none}
+    footer{justify-content:center}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="kicker">United 26 · 48 Nations · One Trophy</div>
+  <h1>WC Predictor <span class="yr">’26</span></h1>
+  <div class="sub">Pick every group · choose your best thirds · <b>crown your champion</b></div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-view="groups">Group Stage</button>
+  <button class="tab" data-view="bracket">Knockout Bracket</button>
+</nav>
+
+<main>
+  <section id="view-groups" class="view active">
+    <div class="dots" id="dots"></div>
+    <div class="groups" id="groups"></div>
+    <div class="thirds">
+      <div class="thirds-inner" id="thirds-panel"></div>
+    </div>
+  </section>
+
+  <section id="view-bracket" class="view">
+    <div class="champ" id="champ"></div>
+    <div class="bracket-wrap">
+      <div class="bracket" id="bracket">
+        <svg id="wires"></svg>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="progress" id="progress"></div>
+  <div class="fbtns">
+    <button class="btn" id="autofill">Auto-Fill</button>
+    <button class="btn" id="reset">Reset</button>
+    <button class="btn watch" id="watch">▶ Watch Now</button>
+  </div>
+</footer>
+
+<div class="overlay" id="watch-overlay">
+  <div class="modal">
+    <button class="close-x" id="watch-close">×</button>
+    <h3>Watch the Livestreams</h3>
+    <div class="brave-badge">🦁 Brave Browser Only</div>
+    <p class="warn">
+      <b>Please don’t open this link in your regular web browser.</b><br>
+      Copy the link below, then open the <b>Brave</b> browser and paste it
+      there to watch the livestreams.
+    </p>
+    <ol>
+      <li>Tap <b>Copy Link</b> below</li>
+      <li>Open the <b>Brave</b> browser</li>
+      <li>Paste the link in the address bar &amp; enjoy the match</li>
+    </ol>
+    <div class="linkbox" id="linkbox"></div>
+    <button class="btn copy" id="copy-link">Copy Link</button>
+    <button class="btn" id="watch-dismiss">Close</button>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════════════════
+   ►► SET YOUR STREAM LINK HERE ◄◄
+   Replace the URL below with your livestream link. The app never
+   opens it — it only shows it in the Brave instructions modal.
+   ════════════════════════════════════════════════════════════ */
+const WATCH_URL = "https://PASTE-YOUR-STREAM-LINK-HERE.example.com";
+
+/* ---------- 2026 World Cup data (official final draw) ---------- */
+const GROUPS = {
+  A:[["Mexico","mx"],["South Africa","za"],["South Korea","kr"],["Czechia","cz"]],
+  B:[["Canada","ca"],["Bosnia & Herz.","ba"],["Qatar","qa"],["Switzerland","ch"]],
+  C:[["Brazil","br"],["Morocco","ma"],["Haiti","ht"],["Scotland","gb-sct"]],
+  D:[["United States","us"],["Paraguay","py"],["Australia","au"],["Türkiye","tr"]],
+  E:[["Germany","de"],["Curaçao","cw"],["Ivory Coast","ci"],["Ecuador","ec"]],
+  F:[["Netherlands","nl"],["Japan","jp"],["Sweden","se"],["Tunisia","tn"]],
+  G:[["Belgium","be"],["Egypt","eg"],["Iran","ir"],["New Zealand","nz"]],
+  H:[["Spain","es"],["Cape Verde","cv"],["Saudi Arabia","sa"],["Uruguay","uy"]],
+  I:[["France","fr"],["Senegal","sn"],["Iraq","iq"],["Norway","no"]],
+  J:[["Argentina","ar"],["Algeria","dz"],["Austria","at"],["Jordan","jo"]],
+  K:[["Portugal","pt"],["DR Congo","cd"],["Uzbekistan","uz"],["Colombia","co"]],
+  L:[["England","gb-eng"],["Croatia","hr"],["Ghana","gh"],["Panama","pa"]],
+};
+const LETTERS = Object.keys(GROUPS);
+
+/* Round of 32 — official FIFA match template.
+   w/r = group winner / runner-up, t = best-third slot (allowed groups). */
+const R32 = {
+  73:{a:["r","A"],b:["r","B"]}, 74:{a:["w","E"],b:["t","ABCDF"]},
+  75:{a:["w","F"],b:["r","C"]}, 76:{a:["w","C"],b:["r","F"]},
+  77:{a:["w","I"],b:["t","CDFGH"]}, 78:{a:["r","E"],b:["r","I"]},
+  79:{a:["w","A"],b:["t","CEFHI"]}, 80:{a:["w","L"],b:["t","EHIJK"]},
+  81:{a:["w","D"],b:["t","BEFIJ"]}, 82:{a:["w","G"],b:["t","AEHIJ"]},
+  83:{a:["r","K"],b:["r","L"]}, 84:{a:["w","H"],b:["r","J"]},
+  85:{a:["w","B"],b:["t","EFGIJ"]}, 86:{a:["w","J"],b:["r","H"]},
+  87:{a:["w","K"],b:["t","DEIJL"]}, 88:{a:["r","D"],b:["r","G"]},
+};
+const THIRD_SLOTS = [74,77,79,80,81,82,85,87];
+
+/* Later rounds: match -> [feeder matches] */
+const KO = {
+  89:[74,77], 90:[73,75], 91:[76,78], 92:[79,80],
+  93:[83,84], 94:[81,82], 95:[86,88], 96:[85,87],
+  97:[89,90], 98:[93,94], 99:[91,92], 100:[95,96],
+  101:[97,98], 102:[99,100], 104:[101,102],
+};
+const MATCH_ORDER = [...Object.keys(R32).map(Number), 89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104];
+const ROUNDS = [
+  ["Round of 32",[74,77,73,75,83,84,81,82,76,78,79,80,86,88,85,87]],
+  ["Round of 16",[89,90,93,94,91,92,95,96]],
+  ["Quarter-Finals",[97,98,99,100]],
+  ["Semi-Finals",[101,102]],
+];
+
+/* ---------- State ---------- */
+const SAVE_KEY = "wcpredictor26";
+let state = { order:{}, thirds:[], win:{} };
+LETTERS.forEach(l => state.order[l] = []);
+try{
+  const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
+  if (saved && saved.order && saved.thirds && saved.win) state = saved;
+}catch(e){}
+
+const save = () => localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+const team = id => { // id = "A0".."L3"
+  const [name, code] = GROUPS[id[0]][+id[1]];
+  return {id, name, code};
+};
+const groupDone = l => state.order[l].length >= 3;
+const allGroupsDone = () => LETTERS.every(groupDone);
+
+/* ---------- Best-third slot assignment (max bipartite matching) ---------- */
+function assignThirds(){
+  const sel = state.thirds;                      // selected group letters
+  const slotFor = {};                            // group letter -> match number
+  const taken = {};                              // match number -> group letter
+  function tryPlace(g, seen){
+    for (const m of THIRD_SLOTS){
+      if (!R32[m].b[1].includes(g) || seen.has(m)) continue;
+      seen.add(m);
+      if (!(m in taken) || tryPlace(taken[m], seen)){
+        taken[m] = g; slotFor[g] = m; return true;
+      }
+    }
+    return false;
+  }
+  for (const g of sel) tryPlace(g, new Set());
+  return taken; // match -> group letter
+}
+
+/* ---------- Resolve teams for any match ---------- */
+let thirdMap = {};
+function teamsOf(m){
+  if (R32[m]){
+    return ["a","b"].map(side => {
+      const [kind, ref] = R32[m][side];
+      if (kind === "t"){
+        const g = thirdMap[m];
+        return g && groupDone(g) ? team(state.order[g][2]) : null;
+      }
+      if (!groupDone(ref)) return null;
+      return team(state.order[ref][kind === "w" ? 0 : 1]);
+    });
+  }
+  if (m === 103){ // bronze final: semi-final losers
+    return [101,102].map(sf => {
+      const [a,b] = teamsOf(sf), w = state.win[sf];
+      if (!a || !b || !w) return null;
+      return w === a.id ? b : a;
+    });
+  }
+  return KO[m].map(f => state.win[f] ? team(state.win[f]) : null);
+}
+
+/* ---------- Validation: drop downstream picks that no longer hold ---------- */
+function validate(){
+  state.thirds = state.thirds.filter(groupDone);
+  thirdMap = assignThirds();
+  for (const m of MATCH_ORDER){
+    if (!state.win[m]) continue;
+    const [a,b] = teamsOf(m);
+    if (!a || !b || (state.win[m] !== a.id && state.win[m] !== b.id)) delete state.win[m];
+  }
+}
+
+/* ---------- Rendering ---------- */
+const $ = s => document.querySelector(s);
+const flagImg = t =>
+  `<span class="stampflag"><img src="https://flagcdn.com/w80/${t.code}.png" alt="${t.name}" loading="lazy"></span>`;
+
+function renderGroups(){
+  $("#dots").innerHTML = LETTERS.map(l =>
+    `<button class="dot ${groupDone(l)?"done":""}" data-g="${l}" title="Group ${l}">${l}</button>`).join("");
+
+  $("#groups").innerHTML = LETTERS.map(l => {
+    const ord = state.order[l];
+    const rows = GROUPS[l].map((_, i) => {
+      const id = l + i, t = team(id), pos = ord.indexOf(id);
+      let badge, cls = "";
+      if (pos === 0) badge = `<span class="pos p1">1st</span>`;
+      else if (pos === 1) badge = `<span class="pos p2">2nd</span>`;
+      else if (pos === 2) badge = `<span class="pos p3">3rd</span>`;
+      else if (ord.length >= 3){ badge = `<span class="pos out">out</span>`; cls = "eliminated"; }
+      else badge = `<span class="pos">·</span>`;
+      return `<div class="trow ${cls}" data-id="${id}">${badge}${flagImg(t)}<span class="tname">${t.name}</span></div>`;
+    }).join("");
+    return `<div class="gcard" id="group-${l}">
+      <div class="ghead"><h2>Group ${l}</h2><span class="hint">${groupDone(l)?"locked in":"tap in finishing order"}</span></div>
+      ${rows}</div>`;
+  }).join("");
+
+  // thirds panel
+  const panel = $("#thirds-panel");
+  if (!allGroupsDone()){
+    const left = LETTERS.filter(l => !groupDone(l)).length;
+    panel.innerHTML = `<h3>Best Third-Placed Teams</h3>
+      <p class="locked-msg">Finish all twelve groups to choose which eight third-placed sides advance — ${left} group${left>1?"s":""} to go.</p>`;
+  } else {
+    const chips = LETTERS.map(l => {
+      const t = team(state.order[l][2]);
+      const picked = state.thirds.includes(l);
+      return `<button class="third-chip ${picked?"picked":""}" data-third="${l}">
+        ${flagImg(t)}<span>${t.name}</span><span class="gl">GRP ${l}</span></button>`;
+    }).join("");
+    panel.innerHTML = `<h3>Best Third-Placed Teams</h3>
+      <p>Pick the <b>8 of 12</b> third-placed sides that advance — <b>${state.thirds.length}/8</b> chosen</p>
+      <div class="third-grid">${chips}</div>`;
+  }
+}
+
+function slotHTML(m, t, other){
+  if (!t){
+    let label = "—";
+    if (R32[m]){
+      const def = R32[m][other ? "b" : "a"];
+      label = def[0] === "w" ? `Winner Group ${def[1]}`
+            : def[0] === "r" ? `Runner-up Group ${def[1]}`
+            : `3rd Place · ${def[1].split("").join("/")}`;
+    } else if (m === 103){
+      label = `Loser Match ${[101,102][other?1:0]}`;
+    } else {
+      label = `Winner Match ${KO[m][other?1:0]}`;
+    }
+    return `<div class="slot tbd">${label}</div>`;
+  }
+  const w = state.win[m];
+  const cls = w ? (w === t.id ? "winner" : "loser") : "";
+  return `<div class="slot ${cls}" data-m="${m}" data-t="${t.id}">${flagImg(t)}<span class="nm">${t.name}</span></div>`;
+}
+
+function matchHTML(m, label){
+  const [a,b] = teamsOf(m);
+  return `<div class="match" id="m-${m}">
+    <div class="mnum">${label || "Match " + m}</div>
+    ${slotHTML(m, a, 0)}${slotHTML(m, b, 1)}</div>`;
+}
+
+function renderBracket(){
+  let html = "";
+  for (const [title, ms] of ROUNDS){
+    html += `<div class="round"><div class="round-title">${title}</div>`
+          + ms.map(m => matchHTML(m)).join("") + `</div>`;
+  }
+  html += `<div class="round final-col">
+    <div class="round-title">The Final</div>${matchHTML(104, "Final · July 19 · MetLife")}
+    <div class="third-match"><div class="round-title">Bronze Final</div>${matchHTML(103, "Third Place")}</div>
+  </div>`;
+  $("#bracket").innerHTML = `<svg id="wires"></svg>` + html;
+
+  // champion banner
+  const champ = $("#champ");
+  if (state.win[104]){
+    const t = team(state.win[104]);
+    champ.className = "champ show";
+    champ.innerHTML = `<span class="star">★</span>
+      <div class="lab">World Champions 2026</div><h2>${t.name}</h2>
+      <span class="bigflag"><img src="https://flagcdn.com/w160/${t.code}.png" alt="${t.name}"></span>`;
+  } else {
+    champ.className = "champ";
+    champ.innerHTML = "";
+  }
+  requestAnimationFrame(drawWires);
+}
+
+function drawWires(){
+  const svg = $("#wires"), wrap = $("#bracket");
+  if (!svg) return;
+  const base = wrap.getBoundingClientRect();
+  svg.setAttribute("width", wrap.scrollWidth);
+  svg.setAttribute("height", wrap.scrollHeight);
+  let paths = "";
+  for (const [to, feeders] of Object.entries(KO)){
+    for (const from of feeders){
+      const eFrom = document.getElementById("m-"+from), eTo = document.getElementById("m-"+to);
+      if (!eFrom || !eTo) continue;
+      const r1 = eFrom.getBoundingClientRect(), r2 = eTo.getBoundingClientRect();
+      const x1 = r1.right - base.left, y1 = r1.top + r1.height/2 - base.top;
+      const x2 = r2.left - base.left,  y2 = r2.top + r2.height/2 - base.top;
+      const mid = (x1 + x2) / 2;
+      const live = !!state.win[from];
+      paths += `<path d="M${x1} ${y1} H${mid} V${y2} H${x2}" fill="none"
+        stroke="${live ? "rgba(201,162,39,.8)" : "rgba(201,162,39,.18)"}"
+        stroke-width="${live ? 2 : 1.4}" ${live ? "" : 'stroke-dasharray="4 5"'}/>`;
+    }
+  }
+  svg.innerHTML = paths;
+}
+
+function renderProgress(){
+  const g = LETTERS.filter(groupDone).length;
+  const ko = Object.keys(state.win).length;
+  const champ = state.win[104] ? team(state.win[104]).name : "—";
+  $("#progress").innerHTML =
+    `Groups <b>${g}/12</b> &nbsp;·&nbsp; Thirds <b>${state.thirds.length}/8</b> &nbsp;·&nbsp; Knockout picks <b>${ko}/32</b> &nbsp;·&nbsp; Champion <b>${champ}</b>`;
+}
+
+function renderAll(){
+  validate();
+  renderGroups();
+  renderBracket();
+  renderProgress();
+  save();
+}
+
+/* ---------- Events ---------- */
+document.addEventListener("click", e => {
+  const tab = e.target.closest(".tab");
+  if (tab){
+    document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t === tab));
+    document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + tab.dataset.view));
+    requestAnimationFrame(drawWires);
+    return;
+  }
+  const dot = e.target.closest(".dot");
+  if (dot){ document.getElementById("group-" + dot.dataset.g)?.scrollIntoView({block:"center"}); return; }
+
+  const trow = e.target.closest(".trow");
+  if (trow){
+    const id = trow.dataset.id, l = id[0], ord = state.order[l], i = ord.indexOf(id);
+    if (i >= 0) ord.splice(i, 1);
+    else if (ord.length < 3) ord.push(id);
+    renderAll(); return;
+  }
+  const chip = e.target.closest(".third-chip");
+  if (chip){
+    const l = chip.dataset.third, i = state.thirds.indexOf(l);
+    if (i >= 0) state.thirds.splice(i, 1);
+    else if (state.thirds.length < 8) state.thirds.push(l);
+    renderAll(); return;
+  }
+  const slot = e.target.closest(".slot[data-m]");
+  if (slot){
+    const m = +slot.dataset.m, t = slot.dataset.t;
+    state.win[m] = state.win[m] === t ? undefined : t;
+    if (state.win[m] === undefined) delete state.win[m];
+    renderAll(); return;
+  }
+});
+
+$("#reset").addEventListener("click", () => {
+  if (!confirm("Clear every pick and start over?")) return;
+  state = { order:{}, thirds:[], win:{} };
+  LETTERS.forEach(l => state.order[l] = []);
+  renderAll();
+});
+
+$("#autofill").addEventListener("click", () => {
+  const shuffle = a => a.sort(() => Math.random() - .5);
+  for (const l of LETTERS){
+    if (!groupDone(l)){
+      const left = shuffle(GROUPS[l].map((_,i) => l+i).filter(id => !state.order[l].includes(id)));
+      while (state.order[l].length < 3) state.order[l].push(left.pop());
+    }
+  }
+  validate();
+  const pool = shuffle(LETTERS.filter(l => !state.thirds.includes(l)));
+  while (state.thirds.length < 8) state.thirds.push(pool.pop());
+  validate();
+  for (const m of MATCH_ORDER){
+    if (state.win[m] || m === 103) continue;
+    const [a,b] = teamsOf(m);
+    if (a && b) state.win[m] = Math.random() < .5 ? a.id : b.id;
+  }
+  { const [a,b] = teamsOf(103); if (a && b && !state.win[103]) state.win[103] = Math.random() < .5 ? a.id : b.id; }
+  renderAll();
+});
+
+/* ---------- Watch Now (Brave instructions — never opens a browser) ---------- */
+$("#linkbox").textContent = WATCH_URL;
+$("#watch").addEventListener("click", () => $("#watch-overlay").classList.add("show"));
+const closeWatch = () => $("#watch-overlay").classList.remove("show");
+$("#watch-close").addEventListener("click", closeWatch);
+$("#watch-dismiss").addEventListener("click", closeWatch);
+$("#watch-overlay").addEventListener("click", e => { if (e.target.id === "watch-overlay") closeWatch(); });
+$("#copy-link").addEventListener("click", async e => {
+  try{ await navigator.clipboard.writeText(WATCH_URL); }
+  catch(_){
+    const ta = document.createElement("textarea");
+    ta.value = WATCH_URL; document.body.appendChild(ta); ta.select();
+    document.execCommand("copy"); ta.remove();
+  }
+  e.target.textContent = "Copied! Now paste it in Brave";
+  setTimeout(() => e.target.textContent = "Copy Link", 2600);
+});
+
+window.addEventListener("resize", drawWires);
+renderAll();
+</script>
+</body>
+</html>
