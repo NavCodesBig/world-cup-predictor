@@ -3,19 +3,20 @@
    Team ids are "A0".."L3" (group letter + index inside the group).
    ════════════════════════════════════════════════════════════════ */
 
+/* [name, flag code, current FIFA world ranking] */
 const GROUPS = {
-  A:[["Mexico","mx"],["South Africa","za"],["South Korea","kr"],["Czechia","cz"]],
-  B:[["Canada","ca"],["Bosnia & Herz.","ba"],["Qatar","qa"],["Switzerland","ch"]],
-  C:[["Brazil","br"],["Morocco","ma"],["Haiti","ht"],["Scotland","gb-sct"]],
-  D:[["United States","us"],["Paraguay","py"],["Australia","au"],["Türkiye","tr"]],
-  E:[["Germany","de"],["Curaçao","cw"],["Ivory Coast","ci"],["Ecuador","ec"]],
-  F:[["Netherlands","nl"],["Japan","jp"],["Sweden","se"],["Tunisia","tn"]],
-  G:[["Belgium","be"],["Egypt","eg"],["Iran","ir"],["New Zealand","nz"]],
-  H:[["Spain","es"],["Cape Verde","cv"],["Saudi Arabia","sa"],["Uruguay","uy"]],
-  I:[["France","fr"],["Senegal","sn"],["Iraq","iq"],["Norway","no"]],
-  J:[["Argentina","ar"],["Algeria","dz"],["Austria","at"],["Jordan","jo"]],
-  K:[["Portugal","pt"],["DR Congo","cd"],["Uzbekistan","uz"],["Colombia","co"]],
-  L:[["England","gb-eng"],["Croatia","hr"],["Ghana","gh"],["Panama","pa"]],
+  A:[["Mexico","mx",13],["South Africa","za",61],["South Korea","kr",22],["Czechia","cz",43]],
+  B:[["Canada","ca",30],["Bosnia & Herz.","ba",64],["Qatar","qa",56],["Switzerland","ch",19]],
+  C:[["Brazil","br",6],["Morocco","ma",7],["Haiti","ht",83],["Scotland","gb-sct",41]],
+  D:[["United States","us",17],["Paraguay","py",40],["Australia","au",27],["Türkiye","tr",23]],
+  E:[["Germany","de",10],["Curaçao","cw",82],["Ivory Coast","ci",33],["Ecuador","ec",24]],
+  F:[["Netherlands","nl",8],["Japan","jp",18],["Sweden","se",38],["Tunisia","tn",45]],
+  G:[["Belgium","be",9],["Egypt","eg",29],["Iran","ir",20],["New Zealand","nz",85]],
+  H:[["Spain","es",2],["Cape Verde","cv",67],["Saudi Arabia","sa",60],["Uruguay","uy",16]],
+  I:[["France","fr",3],["Senegal","sn",15],["Iraq","iq",57],["Norway","no",31]],
+  J:[["Argentina","ar",1],["Algeria","dz",28],["Austria","at",25],["Jordan","jo",63]],
+  K:[["Portugal","pt",5],["DR Congo","cd",46],["Uzbekistan","uz",50],["Colombia","co",14]],
+  L:[["England","gb-eng",4],["Croatia","hr",11],["Ghana","gh",73],["Panama","pa",34]],
 };
 const LETTERS = Object.keys(GROUPS);
 
@@ -23,8 +24,8 @@ const ID_BY_CODE = {};
 LETTERS.forEach(l => GROUPS[l].forEach(([, code], i) => { ID_BY_CODE[code] = l + i; }));
 
 function teamById(id){
-  const [name, code] = GROUPS[id[0]][+id[1]];
-  return { id, name, code };
+  const [name, code, rank] = GROUPS[id[0]][+id[1]];
+  return { id, name, code, rank };
 }
 const teamByCode = code => ID_BY_CODE[code] ? teamById(ID_BY_CODE[code]) : null;
 
@@ -66,6 +67,54 @@ const POINTS = {
   MAX: 2640,
 };
 const STAGE_NAME = { group:"Group Stage", r32:"Round of 32", r16:"Round of 16", qf:"Quarter-Final", sf:"Semi-Final", third:"Bronze Final", final:"Final" };
+
+/* ════════════════════════════════════════════════════════════════
+   Smart Fill — team strength model
+   rating = 50% current FIFA ranking
+          + 25% World Cup pedigree (titles, finals, deep runs)
+          + 25% current tournament form (live results in this WC)
+   ════════════════════════════════════════════════════════════════ */
+
+/* historical World Cup pedigree, 0–100 (titles, finals, recent deep runs) */
+const PEDIGREE = {
+  br:100, ar:97, fr:94, de:92, es:80, nl:78, "gb-eng":76, hr:76, uy:70,
+  pt:66, be:62, ma:60, mx:55, ch:50, jp:50, kr:48, se:48, co:50, cz:44,
+  tr:44, us:45, sn:45, py:40, at:40, gh:40, ec:38, au:38, ci:35, ir:35,
+  dz:35, eg:30, tn:30, no:30, ba:30, ca:25, "gb-sct":28, cd:25, pa:22,
+  nz:22, iq:20, qa:18, ht:15, jo:15, uz:15, cv:15, cw:12, za:35, sa:28,
+};
+
+/* current-tournament form (0–100, 50 = neutral) from real finished games */
+function computeForm(matchRows){
+  const stats = {}; // code -> {pts, gd, played}
+  for (const r of matchRows){
+    if (r.status !== "finished" || r.home == null || r.away == null) continue;
+    for (const code of [r.home, r.away]) stats[code] ??= { pts:0, gd:0, played:0 };
+    const h = stats[r.home], a = stats[r.away];
+    h.played++; a.played++;
+    h.gd += r.home_score - r.away_score; a.gd += r.away_score - r.home_score;
+    let hs = r.home_score, as = r.away_score;
+    if (hs === as && r.home_pens != null){ hs = r.home_pens; as = r.away_pens; }
+    if (hs > as) h.pts += 3; else if (hs < as) a.pts += 3; else { h.pts++; a.pts++; }
+  }
+  const form = {};
+  for (const [code, s] of Object.entries(stats)){
+    const ppg = s.pts / s.played, gdpg = s.gd / s.played;
+    form[code] = Math.max(0, Math.min(100, 50 + 14 * (ppg - 1.5) + 7 * gdpg));
+  }
+  return form; // teams that haven't played get the neutral 50 default
+}
+
+function strengthOf(id, formMap){
+  const t = teamById(id);
+  const rankScore = Math.max(0, Math.min(100, 104 - t.rank * 1.05));
+  const pedigree = PEDIGREE[t.code] ?? 20;
+  const form = formMap?.[t.code] ?? 50;
+  return 0.5 * rankScore + 0.25 * pedigree + 0.25 * form;
+}
+
+/* Elo-style probability that team A beats team B */
+const winProb = (ra, rb) => 1 / (1 + Math.pow(10, (rb - ra) / 25));
 
 /* ---------- pick helpers (shared with the editor) ---------- */
 function emptyPicks(){

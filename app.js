@@ -29,7 +29,8 @@ const getSelectedBracket = () => {
 const flag = code => `https://flagcdn.com/w80/${code}.png`;
 function patch(t, cls = ""){
   if (!t) return `<span class="patch tbd ${cls}">— TBD —</span>`;
-  return `<span class="patch ${cls}"><img src="${flag(t.code)}" alt="" loading="lazy"><span>${esc(t.name)}</span></span>`;
+  const rk = t.rank ? `<i class="rk" title="FIFA world ranking">№${t.rank}</i>` : "";
+  return `<span class="patch ${cls}"><img src="${flag(t.code)}" alt="" loading="lazy"><span>${esc(t.name)}</span>${rk}</span>`;
 }
 function tbdPatch(label, cls = ""){
   return `<span class="patch tbd ${cls}">${esc(label)}</span>`;
@@ -639,25 +640,40 @@ function drawWires(){
   svg.innerHTML = paths;
 }
 
-function edAutofill(){
+/* fills whatever is still unpicked.
+   smart=false → pure randomizer (every outcome is a coin flip)
+   smart=true  → data-driven: FIFA rank + WC pedigree + live tournament form */
+function edAutofill(smart){
   const shuffle = a => a.sort(() => Math.random() - .5);
+  const formMap = smart ? computeForm(cache.matches) : null;
+  const rating = id => strengthOf(id, formMap);
+  // small jitter so repeated smart fills aren't identical, but upsets stay rare
+  const jittered = id => rating(id) + (Math.random() * 8 - 4);
+
   for (const l of LETTERS){
     if (!groupDone(edPicks, l)){
-      const left = shuffle(GROUPS[l].map((_,i) => l+i).filter(id => !edPicks.order[l].includes(id)));
-      while (edPicks.order[l].length < 3) edPicks.order[l].push(left.pop());
+      let left = GROUPS[l].map((_,i) => l+i).filter(id => !edPicks.order[l].includes(id));
+      left = smart ? left.sort((a,b) => jittered(b) - jittered(a)) : shuffle(left);
+      while (edPicks.order[l].length < 3) edPicks.order[l].push(left.shift());
     }
   }
   edThirdMap = validatePicks(edPicks);
-  const pool = shuffle(LETTERS.filter(l => !edPicks.thirds.includes(l)));
-  while (edPicks.thirds.length < 8) edPicks.thirds.push(pool.pop());
+  let pool = LETTERS.filter(l => !edPicks.thirds.includes(l));
+  pool = smart
+    ? pool.sort((a,b) => jittered(edPicks.order[b][2]) - jittered(edPicks.order[a][2]))
+    : shuffle(pool);
+  while (edPicks.thirds.length < 8) edPicks.thirds.push(pool.shift());
   edThirdMap = validatePicks(edPicks);
-  for (const m of MATCH_ORDER){
-    if (edPicks.win[m] || m === 103) continue;
+
+  const decide = (a, b) => {
+    if (!smart) return Math.random() < .5 ? a.id : b.id;
+    return Math.random() < winProb(rating(a.id), rating(b.id)) ? a.id : b.id;
+  };
+  for (const m of [...MATCH_ORDER.filter(m => m !== 103), 103]){
+    if (edPicks.win[m]) continue;
     const [a,b] = pickedTeams(m, edPicks, edThirdMap);
-    if (a && b) edPicks.win[m] = Math.random() < .5 ? a.id : b.id;
+    if (a && b) edPicks.win[m] = decide(a, b);
   }
-  const [a,b] = pickedTeams(103, edPicks, edThirdMap);
-  if (a && b && !edPicks.win[103]) edPicks.win[103] = Math.random() < .5 ? a.id : b.id;
   edChanged();
 }
 
@@ -699,7 +715,8 @@ function wireStaticEvents(){
   /* editor chrome */
   $("#ed-back").addEventListener("click", closeEditor);
   $$("[data-edtab]").forEach(b => b.addEventListener("click", () => edTab(b.dataset.edtab)));
-  $("#ed-autofill").addEventListener("click", edAutofill);
+  $("#ed-fill-smart").addEventListener("click", () => edAutofill(true));
+  $("#ed-fill-random").addEventListener("click", () => edAutofill(false));
   $("#ed-clear").addEventListener("click", () => {
     if (!confirm("Clear every pick in this bracket?")) return;
     edPicks = emptyPicks();
